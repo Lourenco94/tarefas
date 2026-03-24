@@ -1,0 +1,642 @@
+<!DOCTYPE html>
+<html lang="pt-br">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0, user-scalable=yes">
+    <title>KanbanFlow · Lista de Tarefas</title>
+    <style>
+        * {
+            margin: 0;
+            padding: 0;
+            box-sizing: border-box;
+            font-family: system-ui, 'Segoe UI', 'Inter', -apple-system, BlinkMacSystemFont, 'Roboto', sans-serif;
+        }
+
+        body {
+            background: linear-gradient(145deg, #f1f5f9 0%, #e4e9f0 100%);
+            min-height: 100vh;
+            padding: 2rem 1.5rem;
+        }
+
+        /* container principal */
+        .app-container {
+            max-width: 1600px;
+            margin: 0 auto;
+        }
+
+        /* cabeçalho e formulário */
+        .header {
+            background: rgba(255,255,255,0.75);
+            backdrop-filter: blur(12px);
+            border-radius: 2rem;
+            padding: 1.5rem 2rem;
+            margin-bottom: 2rem;
+            box-shadow: 0 8px 20px rgba(0,0,0,0.05), 0 2px 4px rgba(0,0,0,0.02);
+            border: 1px solid rgba(255,255,255,0.6);
+        }
+
+        h1 {
+            display: flex;
+            align-items: center;
+            gap: 0.75rem;
+            font-weight: 700;
+            font-size: 1.9rem;
+            background: linear-gradient(135deg, #1e293b, #2d3a4e);
+            background-clip: text;
+            -webkit-background-clip: text;
+            color: transparent;
+            margin-bottom: 1.5rem;
+        }
+
+        h1::before {
+            content: "📌";
+            font-size: 2rem;
+            background: none;
+            -webkit-background-clip: unset;
+            color: #3b4b62;
+        }
+
+        .input-group {
+            display: flex;
+            flex-wrap: wrap;
+            gap: 1rem;
+            align-items: flex-end;
+        }
+
+        .input-field {
+            flex: 2;
+            min-width: 200px;
+        }
+
+        .input-field label {
+            display: block;
+            font-weight: 600;
+            font-size: 0.85rem;
+            text-transform: uppercase;
+            letter-spacing: 0.5px;
+            color: #334155;
+            margin-bottom: 0.4rem;
+        }
+
+        .input-field input {
+            width: 100%;
+            padding: 0.9rem 1rem;
+            border: 2px solid #e2e8f0;
+            border-radius: 1.2rem;
+            font-size: 1rem;
+            background: white;
+            transition: all 0.2s;
+            outline: none;
+            font-weight: 500;
+        }
+
+        .input-field input:focus {
+            border-color: #3b82f6;
+            box-shadow: 0 0 0 3px rgba(59,130,246,0.2);
+        }
+
+        .select-category {
+            flex: 1.2;
+            min-width: 160px;
+        }
+
+        .select-category select {
+            width: 100%;
+            padding: 0.9rem 1rem;
+            border: 2px solid #e2e8f0;
+            border-radius: 1.2rem;
+            background: white;
+            font-weight: 500;
+            font-size: 0.95rem;
+            cursor: pointer;
+            outline: none;
+        }
+
+        .btn-add {
+            background: linear-gradient(105deg, #0f2b3d, #1e3a5f);
+            border: none;
+            padding: 0 1.8rem;
+            height: 52px;
+            border-radius: 2rem;
+            font-weight: 700;
+            font-size: 1rem;
+            color: white;
+            display: flex;
+            align-items: center;
+            gap: 0.6rem;
+            cursor: pointer;
+            transition: transform 0.1s, box-shadow 0.2s;
+            box-shadow: 0 5px 12px rgba(0,0,0,0.1);
+        }
+
+        .btn-add:hover {
+            background: linear-gradient(105deg, #1e3b50, #0f2b44);
+            transform: translateY(-2px);
+            box-shadow: 0 12px 20px rgba(0,0,0,0.15);
+        }
+
+        .clear-all-btn {
+            background: #dc2626;
+            border: none;
+            padding: 0 1.6rem;
+            height: 52px;
+            border-radius: 2rem;
+            font-weight: 600;
+            color: white;
+            display: flex;
+            align-items: center;
+            gap: 0.5rem;
+            cursor: pointer;
+            transition: all 0.2s;
+            box-shadow: 0 4px 8px rgba(220,38,38,0.2);
+        }
+
+        .clear-all-btn:hover {
+            background: #b91c1c;
+            transform: scale(0.97);
+        }
+
+        /* Kanban grid */
+        .kanban-board {
+            display: grid;
+            grid-template-columns: repeat(auto-fit, minmax(260px, 1fr));
+            gap: 1.5rem;
+        }
+
+        .column {
+            background: rgba(255,255,255,0.5);
+            backdrop-filter: blur(4px);
+            border-radius: 1.5rem;
+            padding: 1.2rem 1rem 1.5rem 1rem;
+            box-shadow: 0 8px 18px rgba(0,0,0,0.05);
+            border: 1px solid rgba(255,255,255,0.7);
+            transition: all 0.2s;
+            height: fit-content;
+            min-height: 65vh;
+            display: flex;
+            flex-direction: column;
+        }
+
+        .column-header {
+            display: flex;
+            justify-content: space-between;
+            align-items: baseline;
+            padding: 0 0.5rem 1rem 0.5rem;
+            border-bottom: 2px dashed rgba(0,0,0,0.1);
+            margin-bottom: 1.2rem;
+        }
+
+        .column-title {
+            font-weight: 800;
+            font-size: 1.4rem;
+            letter-spacing: -0.3px;
+            display: flex;
+            align-items: center;
+            gap: 8px;
+        }
+
+        .column-title span:first-child {
+            font-size: 1.5rem;
+        }
+
+        .task-count {
+            background: rgba(0,0,0,0.2);
+            padding: 0.2rem 0.7rem;
+            border-radius: 40px;
+            font-size: 0.8rem;
+            font-weight: 600;
+        }
+
+        .task-list {
+            list-style: none;
+            display: flex;
+            flex-direction: column;
+            gap: 0.75rem;
+            flex: 1;
+            min-height: 200px;
+        }
+
+        .task-card {
+            background: white;
+            border-radius: 1.2rem;
+            padding: 1rem 1rem;
+            box-shadow: 0 4px 8px rgba(0,0,0,0.02), 0 1px 2px rgba(0,0,0,0.05);
+            transition: all 0.2s;
+            border-left: 6px solid;
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+            gap: 0.8rem;
+            word-break: break-word;
+            animation: fadeSlide 0.2s ease;
+        }
+
+        @keyframes fadeSlide {
+            from { opacity: 0; transform: translateY(8px);}
+            to { opacity: 1; transform: translateY(0);}
+        }
+
+        .task-card:hover {
+            transform: translateX(4px);
+            box-shadow: 0 10px 18px rgba(0,0,0,0.1);
+        }
+
+        /* cores laterais por categoria */
+        .task-card[data-category="AFazer"] { border-left-color: #64748b; }
+        .task-card[data-category="EmAndamento"] { border-left-color: #3b82f6; }
+        .task-card[data-category="Urgente"] { border-left-color: #ef4444; }
+        .task-card[data-category="Concluido"] { border-left-color: #10b981; }
+
+        .task-text {
+            font-weight: 500;
+            color: #0f172a;
+            font-size: 0.95rem;
+            flex: 1;
+            line-height: 1.3;
+        }
+
+        .task-actions {
+            display: flex;
+            gap: 0.5rem;
+            flex-shrink: 0;
+        }
+
+        .move-btn, .delete-btn {
+            background: transparent;
+            border: none;
+            font-size: 1.2rem;
+            cursor: pointer;
+            padding: 6px;
+            border-radius: 40px;
+            transition: all 0.15s;
+            display: inline-flex;
+            align-items: center;
+            justify-content: center;
+            width: 30px;
+            height: 30px;
+        }
+
+        .move-btn {
+            background: #f1f5f9;
+            color: #334155;
+        }
+
+        .move-btn:hover {
+            background: #e2e8f0;
+            transform: scale(1.05);
+        }
+
+        .delete-btn {
+            background: #fee2e2;
+            color: #b91c1c;
+        }
+
+        .delete-btn:hover {
+            background: #fecaca;
+            transform: scale(1.05);
+        }
+
+        .empty-message {
+            text-align: center;
+            color: #5b6e8c;
+            font-size: 0.85rem;
+            padding: 2rem 0.5rem;
+            background: rgba(255,255,240,0.4);
+            border-radius: 1.2rem;
+            font-style: italic;
+        }
+
+        footer {
+            margin-top: 2rem;
+            text-align: center;
+            font-size: 0.75rem;
+            color: #475569;
+        }
+
+        @media (max-width: 750px) {
+            body {
+                padding: 1rem;
+            }
+            .input-group {
+                flex-direction: column;
+                align-items: stretch;
+            }
+            .btn-add, .clear-all-btn {
+                justify-content: center;
+            }
+            .column-title {
+                font-size: 1.2rem;
+            }
+        }
+    </style>
+</head>
+<body>
+
+<div class="app-container">
+    <div class="header">
+        <h1>KanbanFlow · tarefas visuais</h1>
+        <div class="input-group">
+            <div class="input-field">
+                <label>📝 Nova tarefa</label>
+                <input type="text" id="taskInput" placeholder="Ex: Revisar documento, estudar React..." autocomplete="off">
+            </div>
+            <div class="select-category">
+                <label>🎯 Categoria inicial</label>
+                <select id="initialCategorySelect">
+                    <option value="AFazer">📋 A Fazer</option>
+                    <option value="EmAndamento">⚙️ Em Andamento</option>
+                    <option value="Urgente">⚠️ Urgente</option>
+                    <option value="Concluido">✅ Concluído</option>
+                </select>
+            </div>
+            <button class="btn-add" id="addTaskBtn">➕ Adicionar tarefa</button>
+            <button class="clear-all-btn" id="clearAllBtn">🗑️ Limpar tudo</button>
+        </div>
+    </div>
+
+    <div class="kanban-board" id="kanbanBoard">
+        <!-- As colunas serão geradas dinamicamente via JS, mas estrutura fixa com JS -->
+    </div>
+    <footer>✨ As tarefas ficam salvas no navegador (LocalStorage) · arraste com os botões de movimentação</footer>
+</div>
+
+<script>
+    // Definição das colunas na ordem visual desejada
+    const COLUMNS = [
+        { id: "AFazer", title: "📋 A Fazer", icon: "📋", color: "#64748b" },
+        { id: "EmAndamento", title: "⚙️ Em Andamento", icon: "⚙️", color: "#3b82f6" },
+        { id: "Urgente", title: "⚠️ Urgente", icon: "⚠️", color: "#ef4444" },
+        { id: "Concluido", title: "✅ Concluído", icon: "✅", color: "#10b981" }
+    ];
+
+    // Mapeamento para ordem de movimentação (próxima categoria, anterior)
+    // fluxo lógico: A Fazer -> Em Andamento -> Urgente -> Concluido
+    // Mas também permitimos mover para trás e para frente com botões inteligentes
+    const ORDER_FLOW = ["AFazer", "EmAndamento", "Urgente", "Concluido"];
+
+    // Estrutura de dados: array de objetos { id, text, category }
+    let tasks = [];
+
+    // Referências DOM
+    const boardContainer = document.getElementById("kanbanBoard");
+    const taskInput = document.getElementById("taskInput");
+    const initialCategorySelect = document.getElementById("initialCategorySelect");
+    const addBtn = document.getElementById("addTaskBtn");
+    const clearAllBtn = document.getElementById("clearAllBtn");
+
+    // ==================== LOCALSTORAGE ====================
+    function saveToLocalStorage() {
+        localStorage.setItem("kanban_tasks", JSON.stringify(tasks));
+    }
+
+    function loadFromLocalStorage() {
+        const stored = localStorage.getItem("kanban_tasks");
+        if (stored) {
+            try {
+                const parsed = JSON.parse(stored);
+                if (Array.isArray(parsed)) {
+                    tasks = parsed;
+                    // garantir que todas as tasks tenham campo id (legado)
+                    tasks = tasks.map(t => ({ ...t, id: t.id || crypto.randomUUID?.() || Date.now() + '-' + Math.random() }));
+                } else {
+                    tasks = [];
+                }
+            } catch(e) { tasks = []; }
+        } else {
+            // Dados de exemplo iniciais (para demonstração amigável)
+            tasks = [
+                { id: crypto.randomUUID ? crypto.randomUUID() : '1', text: "Definir escopo do projeto", category: "AFazer" },
+                { id: crypto.randomUUID ? crypto.randomUUID() : '2', text: "Criar wireframes", category: "EmAndamento" },
+                { id: crypto.randomUUID ? crypto.randomUUID() : '3', text: "Resolver bug crítico", category: "Urgente" },
+                { id: crypto.randomUUID ? crypto.randomUUID() : '4', text: "Revisar documentação", category: "Concluido" }
+            ];
+            saveToLocalStorage();
+        }
+        // garantir categorias válidas
+        tasks = tasks.filter(t => ORDER_FLOW.includes(t.category));
+        saveToLocalStorage();
+    }
+
+    // ==================== CRUD ====================
+    function addTask(text, category) {
+        if (!text || text.trim() === "") {
+            alert("Por favor, digite uma tarefa válida.");
+            return false;
+        }
+        const newTask = {
+            id: crypto.randomUUID ? crypto.randomUUID() : Date.now() + '-' + Math.random().toString(36),
+            text: text.trim(),
+            category: category
+        };
+        tasks.push(newTask);
+        saveToLocalStorage();
+        renderKanban();
+        return true;
+    }
+
+    function deleteTask(taskId) {
+        tasks = tasks.filter(t => t.id !== taskId);
+        saveToLocalStorage();
+        renderKanban();
+    }
+
+    function clearAllTasks() {
+        if (tasks.length === 0) return;
+        const confirmClear = confirm("⚠️ Tem certeza que deseja limpar TODAS as tarefas? Essa ação é irreversível.");
+        if (confirmClear) {
+            tasks = [];
+            saveToLocalStorage();
+            renderKanban();
+        }
+    }
+
+    // Mover tarefa para nova categoria (garantindo que não fique presa)
+    function moveTaskTo(taskId, newCategory) {
+        if (!ORDER_FLOW.includes(newCategory)) return;
+        const taskIndex = tasks.findIndex(t => t.id === taskId);
+        if (taskIndex === -1) return;
+        const oldCategory = tasks[taskIndex].category;
+        if (oldCategory === newCategory) return;
+        tasks[taskIndex].category = newCategory;
+        saveToLocalStorage();
+        renderKanban();
+    }
+
+    // lógica inteligente de avançar (próximo estágio)
+    function moveForward(taskId) {
+        const task = tasks.find(t => t.id === taskId);
+        if (!task) return;
+        const currentIdx = ORDER_FLOW.indexOf(task.category);
+        if (currentIdx !== -1 && currentIdx < ORDER_FLOW.length - 1) {
+            const nextCategory = ORDER_FLOW[currentIdx + 1];
+            moveTaskTo(taskId, nextCategory);
+        } else {
+            // se já está no último, talvez notificar
+            if(task.category === "Concluido") {
+                // opcional: pequeno aviso visual silencioso
+            }
+        }
+    }
+
+    function moveBackward(taskId) {
+        const task = tasks.find(t => t.id === taskId);
+        if (!task) return;
+        const currentIdx = ORDER_FLOW.indexOf(task.category);
+        if (currentIdx > 0) {
+            const prevCategory = ORDER_FLOW[currentIdx - 1];
+            moveTaskTo(taskId, prevCategory);
+        }
+    }
+
+    // ==================== RENDERIZAÇÃO KANBAN (4 colunas) ====================
+    function renderKanban() {
+        // agrupar tasks por categoria
+        const tasksByCategory = {
+            AFazer: [],
+            EmAndamento: [],
+            Urgente: [],
+            Concluido: []
+        };
+        tasks.forEach(task => {
+            if (tasksByCategory.hasOwnProperty(task.category)) {
+                tasksByCategory[task.category].push(task);
+            } else {
+                // fallback: se categoria inválida, enviar para A Fazer
+                tasksByCategory["AFazer"].push({ ...task, category: "AFazer" });
+            }
+        });
+
+        // construir o html das 4 colunas
+        let boardHTML = "";
+        for (let col of COLUMNS) {
+            const catId = col.id;
+            const columnTasks = tasksByCategory[catId] || [];
+            const taskCount = columnTasks.length;
+
+            boardHTML += `
+                <div class="column" data-column="${catId}">
+                    <div class="column-header">
+                        <div class="column-title">
+                            <span>${col.icon}</span>
+                            <span>${col.title}</span>
+                        </div>
+                        <div class="task-count">${taskCount}</div>
+                    </div>
+                    <ul class="task-list" id="list-${catId}">
+            `;
+
+            if (columnTasks.length === 0) {
+                boardHTML += `<li class="empty-message">✨ Nenhuma tarefa<br>adicione uma nova →</li>`;
+            } else {
+                columnTasks.forEach(task => {
+                    // definir atributo data-category para estilização
+                    boardHTML += `
+                        <li class="task-card" data-category="${catId}" data-task-id="${task.id}">
+                            <div class="task-text">${escapeHtml(task.text)}</div>
+                            <div class="task-actions">
+                    `;
+                    // botão voltar (se não for primeira coluna)
+                    const currentIdx = ORDER_FLOW.indexOf(catId);
+                    if (currentIdx > 0) {
+                        boardHTML += `<button class="move-btn" data-action="back" data-id="${task.id}" title="Mover para coluna anterior">◀</button>`;
+                    } else {
+                        // espaço vazio para alinhamento visual (placeholder)
+                        boardHTML += `<button class="move-btn" disabled style="opacity:0.3; cursor:default;" title="Início">◀</button>`;
+                    }
+                    // botão avançar (se não for última)
+                    if (currentIdx < ORDER_FLOW.length - 1) {
+                        boardHTML += `<button class="move-btn" data-action="forward" data-id="${task.id}" title="Mover para próxima coluna">▶</button>`;
+                    } else {
+                        boardHTML += `<button class="move-btn" disabled style="opacity:0.3; cursor:default;" title="Finalizado">▶</button>`;
+                    }
+                    // botão excluir
+                    boardHTML += `<button class="delete-btn" data-action="delete" data-id="${task.id}" title="Excluir tarefa">🗑</button>
+                            </div>
+                        </li>
+                    `;
+                });
+            }
+            boardHTML += `</ul></div>`;
+        }
+        boardContainer.innerHTML = boardHTML;
+        // após inserir o html, anexar eventos dinâmicos (delegação de eventos no container)
+        attachBoardEvents();
+    }
+
+    // Função auxiliar para escapar HTML (evitar XSS)
+    function escapeHtml(str) {
+        if (!str) return "";
+        return str.replace(/[&<>]/g, function(m) {
+            if (m === '&') return '&amp;';
+            if (m === '<') return '&lt;';
+            if (m === '>') return '&gt;';
+            return m;
+        }).replace(/[\uD800-\uDBFF][\uDC00-\uDFFF]/g, function(c) {
+            return c;
+        });
+    }
+
+    // Eventos dinâmicos para os botões de mover e deletar (delegação)
+    function attachBoardEvents() {
+        // usando o boardContainer como ouvinte para cliques em botões
+        boardContainer.removeEventListener('click', boardClickHandler);
+        boardContainer.addEventListener('click', boardClickHandler);
+    }
+
+    function boardClickHandler(e) {
+        const btn = e.target.closest('button');
+        if (!btn) return;
+        const action = btn.getAttribute('data-action');
+        const taskId = btn.getAttribute('data-id');
+        if (!taskId && action !== 'clearAll') return;
+        
+        if (action === 'delete') {
+            deleteTask(taskId);
+        } else if (action === 'forward') {
+            moveForward(taskId);
+        } else if (action === 'back') {
+            moveBackward(taskId);
+        }
+    }
+
+    // ==================== EVENTOS GLOBAIS ====================
+    function handleAddTask() {
+        const taskText = taskInput.value.trim();
+        const selectedCategory = initialCategorySelect.value;
+        if (!taskText) {
+            alert("Escreva o nome da tarefa antes de adicionar.");
+            return;
+        }
+        const success = addTask(taskText, selectedCategory);
+        if (success) {
+            taskInput.value = ""; // limpar campo
+            taskInput.focus();
+        }
+    }
+
+    // botão adicionar
+    addBtn.addEventListener("click", handleAddTask);
+    // Enter no campo de texto
+    taskInput.addEventListener("keypress", (e) => {
+        if (e.key === "Enter") {
+            e.preventDefault();
+            handleAddTask();
+        }
+    });
+    // limpar todas as tarefas
+    clearAllBtn.addEventListener("click", () => {
+        clearAllTasks();
+    });
+
+    // também oferecer um double-check no clearAll, já incluso dentro da função
+
+    // ==================== INICIALIZAÇÃO ====================
+    function init() {
+        loadFromLocalStorage();
+        renderKanban();
+    }
+
+    init();
+</script>
+</body>
+</html>
